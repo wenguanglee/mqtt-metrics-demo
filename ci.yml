@@ -1,0 +1,43 @@
+name: MQTT metrics
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: "Publish test runner metrics to the public broker"
+        required: true
+        type: boolean
+        default: false
+      duration:
+        description: "Online sampling seconds (5 to 1800)"
+        required: true
+        type: number
+        default: 30
+
+permissions:
+  contents: read
+
+jobs:
+  metrics:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install and validate
+        run: |
+          python -m pip install -r requirements.txt
+          python -m pip check
+          python -m py_compile agent.py
+          python -c "import paho.mqtt.client as mqtt, psutil; assert mqtt.CallbackAPIVersion.VERSION2"
+      - name: Sample metrics
+        env:
+          DRY_RUN: ${{ inputs.publish && '0' || '1' }}
+          RUN_SECONDS: ${{ inputs.publish && format('{0}', inputs.duration) || '10' }}
+        run: python -u agent.py

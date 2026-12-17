@@ -1,0 +1,22 @@
+[Unit]
+Description=MQTT metrics publisher (30 minute test)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+DynamicUser=yes
+WorkingDirectory=/opt/mqtt-metrics
+Environment=RUN_SECONDS=1800
+Environment=DRY_RUN=0
+ExecStart=/opt/mqtt-metrics/.venv/bin/python -B -u /opt/mqtt-metrics/agent.py
+Restart=no
+KillSignal=SIGTERM
+TimeoutStopSec=15
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target
